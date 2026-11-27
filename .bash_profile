@@ -25,16 +25,32 @@ for option in autocd globstar; do
 	shopt -s "$option" 2> /dev/null;
 done;
 
-# Add tab completion for many Bash commands
-if which brew &> /dev/null && [ -f "$(brew --prefix)/share/bash-completion/bash_completion" ]; then
-	source "$(brew --prefix)/share/bash-completion/bash_completion";
+# Add tab completion for many Bash commands (Homebrew's bash-completion@2,
+# which needs Bash 4.2 or later; `.path` sets HOMEBREW_PREFIX)
+if [ -n "$HOMEBREW_PREFIX" ] && [ -r "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh" ]; then
+	source "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh";
 elif [ -f /etc/bash_completion ]; then
 	source /etc/bash_completion;
 fi;
 
+# Add tab completion for `git`: Homebrew's git installs its own script, and
+# Apple's git keeps one with the command line tools
+if ! type __git_main &> /dev/null; then
+	for file in \
+		"$HOMEBREW_PREFIX/etc/bash_completion.d/git-completion.bash" \
+		/Library/Developer/CommandLineTools/usr/share/git-core/git-completion.bash \
+		/Applications/Xcode.app/Contents/Developer/usr/share/git-core/git-completion.bash; do
+		if [ -r "$file" ]; then
+			source "$file";
+			break;
+		fi;
+	done;
+	unset file;
+fi;
+
 # Enable tab completion for `g` by marking it as an alias for `git`
-if type _git &> /dev/null && [ -f /usr/local/etc/bash_completion.d/git-completion.bash ]; then
-	complete -o default -o nospace -F _git g;
+if type __git_complete &> /dev/null; then
+	__git_complete g __git_main;
 fi;
 
 # Add tab completion for SSH hostnames based on ~/.ssh/config, ignoring wildcards

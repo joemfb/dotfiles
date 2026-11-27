@@ -197,3 +197,13 @@ function o() {
 function tre() {
 	tree -aC -I '.git|node_modules|bower_components' --dirsfirst "$@" | less -FRNX;
 }
+
+# Look up an EC2 instance id by its `Name` tag
+function instance_id_from_name() {
+	aws ec2 describe-instances --filters "{\"Name\":\"tag:Name\", \"Values\":[\"$1\"]}" --query='Reservations[0].Instances[0].InstanceId' | tr -d '"';
+}
+
+# SSH to an EC2 instance by its `Name` tag
+function aws-ssh() {
+	~/Library/Python/3.9/bin/mssh "$(instance_id_from_name "$1")";
+}
